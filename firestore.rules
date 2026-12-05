@@ -1,0 +1,114 @@
+// SEED Sri Lanka — Firestore Security Rules DRAFT (for your backend partner to review/finalize).
+// Firebase replaces Supabase RLS. Key principles:
+//  - growers can read/write only their own data
+//  - role=officer (custom claim set server-side) grants regional read + officer decision,
+//    NOT blanket admin; scope officers to their district/GN in production
+//  - AI fields + verification decisions are written ONLY by your backend (Admin SDK bypasses rules);
+//    clients must never write ai_confidence / ai_notes / officer_decision / distance_from_plot_m / verification_status
+//  - NIC + PII read scope must match your privacy review
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function isOfficer() { return request.auth.token.role == 'officer'; }
+    function onlyOwn(ownerField) { return request.resource.data[ownerField] == uid(); }
+
+    // ---------- users ----------
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isOfficer());
+      // self-register as GROWER only; cannot set officer role or other protected fields
+      // (NIC read/store scope is a privacy-review decision; keep it readable only by owner+officer)
+      allow create: if signedIn()
+        && uid() == userId
+        && request.resource.data.role == 'grower';
+      // profile edits allowed; role + verification + admin fields immutable by client
+      allow update: if signedIn() && uid() == userId
+        && request.resource.data.role == resource.data.role
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'id', 'created_at']);
+      allow delete: if false; // backend-only
+    }
+
+    // ---------- growing_spaces ----------
+    match /growing_spaces/{spaceId} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
+      allow create: if signedIn() && onlyOwn('user_id');
+      allow update: if signedIn() && resource.data.user_id == uid() && request.resource.data.user_id == resource.data.user_id;
+      allow delete: if signedIn() && resource.data.user_id == uid();
+    }
+
+    // ---------- crops_master (seeded by backend; read-only to clients) ----------
+    match /crops_master/{cropId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---------- agro_zones reference (seeded; read-only) ----------
+    match /agro_zones/{zoneId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---------- cultivation_plans ----------
+    match /cultivation_plans/{planId} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
+      // prefer backend creation; if client creates, must start unverified
+      allow create: if signedIn() && onlyOwn('user_id') && request.resource.data.verification_status == 'unverified';
+      allow update: if signedIn() && resource.data.user_id == uid()
+        && request.resource.data.user_id == resource.data.user_id
+        && request.resource.data.verification_status == resource.data.verification_status; // can't self-verify
+      allow delete: if signedIn() && resource.data.user_id == uid();
+    }
+
+    // ---------- plan_tasks ----------
+    match /plan_tasks/{taskId} {
+      allow read: if signedIn(); // tighten: owner-of-plan check requires get() on plan; see note
+      // owner may mark tasks complete; cannot rewrite revision/weather fields
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['is_completed']);
+      allow create, delete: if false; // backend generates schedule + revisions
+    }
+
+    // ---------- milestone_verifications (subsidy anti-fraud; backend-validated) ----------
+    match /milestone_verifications/{id} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
+      allow create: if false; // frontend uploads photo to Storage; BACKEND writes the record
+      allow update: if false; // ai_* + officer_decision via backend /officer/decision only
+      allow delete: if false;
+    }
+
+    // ---------- health_investigations ----------
+    match /health_investigations/{id} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
+      allow create, update, delete: if false; // backend writes after AI check
+    }
+
+    // ---------- compost_batches ----------
+    match /compost_batches/{id} {
+      allow read: if signedIn() && resource.data.user_id == uid();
+      allow create: if signedIn() && request.resource.data.user_id == uid();
+      allow update, delete: if signedIn() && resource.data.user_id == uid() && request.resource.data.user_id == resource.data.user_id;
+    }
+
+    // ---------- advisories (officer-published regional advisories / grants) ----------
+    match /advisories/{id} {
+      allow read: if signedIn();
+      allow write: if isOfficer();
+    }
+
+    // ---------- sustainability metrics ----------
+    match /sustainability_metrics/{id} {
+      allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
+      allow create: if signedIn() && request.resource.data.user_id == uid();
+      allow update, delete: if signedIn() && resource.data.user_id == uid() && request.resource.data.user_id == resource.data.user_id;
+    }
+
+    // ---------- officer scoping ----------
+    match /officer_districts/{officerId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+  }
+}
