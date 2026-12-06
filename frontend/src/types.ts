@@ -4,6 +4,12 @@ export type Role = 'grower' | 'officer';
 export type Lang = 'en' | 'si' | 'ta';
 
 // ---------- users/{uid} ----------
+export interface UserPreferences {
+  area_unit?: AreaUnit;
+  notifications?: boolean;
+  weather_auto?: boolean;
+}
+
 export interface UserProfile {
   id: string; // = Firebase auth uid
   full_name: string;
@@ -17,6 +23,7 @@ export interface UserProfile {
   phone?: string;
   aga_office?: string;
   avatar_url?: string;
+  preferences?: UserPreferences;
   created_at?: Timestamp;
   updated_at?: Timestamp;
 }
@@ -63,7 +70,7 @@ export interface CultivationPlan {
   id: string;
   user_id: string;
   space_id: string;
-  crop_id: string;
+  crop_id: string; // free-text crop name until crops_master is seeded
   status: PlanStatus;
   start_date?: Timestamp;
   expected_harvest_date?: Timestamp;
@@ -73,7 +80,7 @@ export interface CultivationPlan {
   updated_at?: Timestamp;
 }
 
-// ---------- plan_tasks/{taskId} (or cultivation_plans/{id}/plan_tasks) ----------
+// ---------- plan_tasks/{taskId} (backend-generated schedules) ----------
 export interface PlanTask {
   id: string;
   plan_id: string;
@@ -88,6 +95,7 @@ export interface PlanTask {
 
 // ---------- milestone_verifications/{id} ----------
 export type MilestoneStage = 'prep' | 'vegetative' | 'flowering';
+export type OfficerDecision = 'pending' | 'approved' | 'flagged';
 
 export interface MilestoneVerification {
   id: string;
@@ -98,11 +106,20 @@ export interface MilestoneVerification {
   captured_lat?: number;
   captured_lng?: number;
   captured_at?: Timestamp; // server timestamp
-  distance_from_plot_m?: number; // computed SERVER-SIDE, not trusted from client
+  distance_from_plot_m?: number; // computed SERVER-SIDE in production; client copy is UX only
   device_meta?: Record<string, unknown>;
+  // Denormalized for the officer queue (no extra reads / joins).
+  crop_name?: string;
+  space_name?: string;
+  district?: string;
+  farmer_name?: string;
+  notes?: string; // farmer note attached to the check-in
   ai_confidence?: number; // written by backend (Admin SDK), never client
   ai_notes?: string; // written by backend
-  officer_decision?: 'approved' | 'flagged' | 'pending'; // written via backend
+  officer_decision?: OfficerDecision; // officer-only write
+  officer_notes?: string;
+  reviewed_by?: string;
+  reviewed_at?: Timestamp;
 }
 
 // ---------- health_investigations/{id} ----------
@@ -116,7 +133,9 @@ export interface HealthInvestigation {
   safe_actions: string[];
   escalated_to_officer: boolean;
   ai_confidence?: number;
+  ai_notes?: string;
   lang?: Lang;
+  notes?: string;
   created_at?: Timestamp;
 }
 
@@ -130,4 +149,14 @@ export interface CompostBatch {
   brown_inputs: string[];
   status: string;
   estimated_waste_kg?: number;
+}
+
+// ---------- advisories/{id} ----------
+export interface Advisory {
+  id: string;
+  title: string;
+  body: string;
+  district?: string;
+  created_by: string;
+  created_at?: Timestamp;
 }

@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>SEED Sri Lanka — Sowing Earth, Empowering Destiny</title>
     <link
@@ -13,7 +14,16 @@
       rel="stylesheet"
     />
   </head>
-  <body data-weather="rain" class="bg-surface-lowest text-ink font-body antialiased">
+  <body data-weather="sun" class="bg-surface-lowest text-ink font-body antialiased">
+    <script>
+      // Set the base day/night tint before React mounts to avoid a colour flash.
+      // The weather hook then upgrades this to rain if needed.
+      try {
+        var now = new Date();
+        var hour = now.getHours() + now.getMinutes() / 60;
+        document.body.setAttribute('data-weather', hour >= 18.5 || hour < 6 ? 'night' : 'sun');
+      } catch (event) {}
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

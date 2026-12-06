@@ -1,50 +1,118 @@
-# SEED Sri Lanka — frontend (M1)
+# SEED Sri Lanka
 
-React + TypeScript + Vite + Tailwind. **Firebase** (Auth + Firestore + Storage) for data; **your backend** proxies Gemini for AI. Original six HTML pages are preserved untouched in `reference/originals/`.
+Sowing Earth, Empowering Destiny · AI-Powered, Climate-Smart Cultivation, Sustainable Growing & Farmer Verification Platform · **Grow smarter. Waste less. Harvest better.**
 
-> SEED — Sowing Earth, Empowering Destiny · AI-Powered, Climate-Smart Cultivation, Sustainable Growing & Farmer Verification Platform · **Grow smarter. Waste less. Harvest better.**
+Monorepo layout:
 
-## Setup
+```
+frontend/   React + TypeScript + Vite + Tailwind web app (Firebase Auth/Firestore/Storage)
+backend/    FastAPI scaffold for AI + verification (Gemini/Firebase Admin/Cloudinary/weather)
+reference/  Original six HTML pages, preserved untouched
+firestore.rules, storage.rules   Security rules for the Firebase project
+```
+
+The web app is functional on its own. The AI chat/diagnosis APIs are intentionally **not wired** yet; they stay in the backend, and no Gemini or service-account key ever belongs in the frontend.
+
+## Run the frontend
 
 ```bash
+cd frontend
 npm install
-cp .env.example .env          # fill Firebase web config + VITE_API_BASE_URL
-npm run dev                   # http://localhost:5173
-npm run build                 # tsc + vite build
+cp .env.example .env      # fill the Firebase web config
+npm run dev               # http://localhost:5173
+npm run build             # tsc + vite build
 npm run typecheck
 ```
 
-### Firebase
-- Enable **Authentication** → Email/Password + **Google**. (Phone auth is NOT enabled in M1.)
-- Enable **Firestore**; deploy `firestore.rules` (draft — review with backend). `storage.rules` for photos still needed.
-- Enable **Storage** for plant-health photos + milestone photos + avatars.
-- Web config → `VITE_FIREBASE_*`. **Public client keys only.** Never commit a **service-account key** or **Gemini key**; admin work + AI + anti-fraud verification happen in your friend's backend (Firebase Admin SDK).
-- Officer role: assigned **server-side** as a custom claim `role: 'officer'` + `users/{uid}.role`. Self-registered users are always `role: 'grower'`. `RequireRole` is UX only; rules + backend enforce.
-- Seed `crops_master` (46-zone `agro_zones`, per your brief) from the backend.
+### Demo mode (no Firebase needed)
 
-## What M1 implements
-- Vite + React + TS + Tailwind shell; SEED tokens; ambient weather/sky CSS carried over verbatim; shared `BrandMark`, `WeatherAtmosphere`.
-- **Login** (`/login`): email+password + Google, forgot-password, show/hide, role tab (UX), English-only UI (language selector removed per request), ported 1:1. Original `onsubmit="return false"` replaced with real handlers. No prefilled password. Demo email prefill kept; phone label kept but phone login NOT wired.
-- **Register** (`/register`): ported 1:1 + validation (username/email, **Sri Lankan NIC** 9+V/X or 12-digit, min-8 password), `users/{uid}` write (role `grower`, `preferred_lang: 'en'`, NIC, phone, AGA office), optional email-verification; **officer tab → admin-provisioned notice**; `budget_lkr` note for next milestone. Original mock NIC/email cleared.
-- **Auth**: `AuthProvider`, `RequireAuth`, `RequireRole('officer')`, role from Firebase **custom claim**.
-- Routes: `/login`, `/register`, `/dashboard`, `/onboarding/plot`, `/plant-health`, `/settings`, `/milestone/:planId`, `/officer`. Non-auth pages are placeholders for next milestones.
-- `src/types.ts` Firestore model mirroring your schema; `src/lib/validation.ts` (NIC, phone, email, **perches/roods/acres/hectares/sqft→perches**); `firestore.rules` draft.
+If `frontend/.env` has no Firebase values, the app starts in **local preview mode** (dev server only):
 
-## Firebase vs. your original Supabase/Postgres+PostGIS plan (§8)
-- Supabase Auth → **Firebase Auth**; RLS → **Firestore Security Rules**; tables → **Firestore collections**; timestamps → `serverTimestamp`; `uuid` → doc IDs.
-- **No PostGIS.** Location = `GeoPoint` + `geohash`; **GPS `distance_from_plot_m` + anti-fraud + AI checks are computed SERVER-SIDE**; regional geo queries via geohash bounding-box + Haversine; **no native 2-field range query**. Firestore can't do Postgres aggregations for oversupply/officer counts → backend/precomputed rollups.
-- Supabase Storage → **Firebase Storage**. (Originals used external `lh3.googleusercontent.com` image URLs.)
-- Your note "database is Firebase" overrides the brief's Supabase recommendation; **nothing else in the frontend contract changes.**
+- Login/register are bypassed and the dashboard opens directly.
+- Data is stored in this browser's `localStorage` (plots, plans, health reports, check-ins, officer decisions).
+- The officer portal uses seeded demo check-ins and works without an officer account.
+- Adding real Firebase config turns demo mode off automatically.
 
-## Backend (friend) contract — need exact shapes before wiring `seedApi`
-`src/api/seedApi.ts` will POST with `Authorization: Bearer <Firebase ID token>`. Endpoints (see earlier plan): `/ai/recommend-crops`, `/ai/cultivation-plan`, `/ai/chat`, `/ai/plant-health`, `/ai/onboarding`, `/verification/milestone`, `/officer/decision`, `/weather`, `/plots`, compost. Confirm base URL, schemas, error shape, streaming, `lang`, **who writes Firestore**, Gemini model, no-dosage + sourcing guarantees, CORS, App Check. (Open-Meteo is keyless for raw weather; flood engine still backend.)
-No Gemini key in the frontend; no service-account key in the repo.
+Reset demo data from **Settings → Reset demo data**. Demo mode never runs in a production build.
 
-## Roadmap (ordered)
-- **M1 (done):** scaffold + auth + login/register + guards + rules draft + originals preserved.
-- **M2:** Plot setup port + full 5.1 fields + GPS/map pin + save `growing_spaces` (`budget_lkr` number).
-- **M3:** `recommend-crops` + `cultivation-plan` → `cultivation_plans` + `plan_tasks`.
-- **M4:** Dashboard live reads + `/weather` + `/ai/chat`.
-- **M5:** Plant-health photo AI → `health_investigations`; remove hardcoded diagnosis.
-- **M6:** Milestone live-camera + GPS → `/verification/milestone`; Officer portal `/officer`.
-- **Later:** composting, Sinhala/Tamil + persisted `preferred_lang`, phone auth, offline PWA, sustainability metrics.
+## Firebase setup
+
+1. Create a Firebase project and add a **Web app**.
+2. Enable **Authentication → Email/Password** and **Google**.
+3. Create **Firestore Database** (production mode) and **Storage**.
+4. Put the web config in `frontend/.env` (`VITE_FIREBASE_*`). These are public client keys; never put a service-account key or Gemini key in the frontend.
+5. Deploy the rules from the repo root:
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+Or paste `firestore.rules` and `storage.rules` into the Firebase console.
+
+6. Optional: enable **App Check** before launch.
+
+### Officer accounts
+
+Officers are never selectable in the UI. Provision them server-side with the Firebase Admin SDK:
+
+```js
+await admin.auth().setCustomUserClaims(uid, { role: 'officer' });
+await admin.firestore().doc(`users/${uid}`).set({ role: 'officer' }, { merge: true });
+```
+
+The client reads the custom claim; Firestore rules enforce `role: officer` from the token. The UI route guard is only a convenience.
+
+### Firestore collections
+
+| Collection | Written by | Notes |
+| --- | --- | --- |
+| `users/{uid}` | client (own profile) | role protected; officer role set server-side |
+| `growing_spaces/{id}` | grower | plot, area in perches, GPS, budget (number) |
+| `cultivation_plans/{id}` | grower | crop plans; `verification_status` cannot be self-updated |
+| `health_investigations/{id}` | grower | photo + symptoms; AI fields reserved for backend |
+| `milestone_verifications/{id}` | grower creates, officer decides | photo + GPS evidence; officers may only write decision fields |
+| `crops_master`, `agro_zones` | backend/seed | read-only reference data |
+
+No composite indexes are required for the current queries.
+
+### Storage paths
+
+- `health/{uid}/{id}.jpg`
+- `milestones/{uid}/{id}.jpg`
+- `avatars/{uid}/{file}`
+
+`storage.rules` limits each file to 8 MB and image content types.
+
+## What the frontend does
+
+- **Auth** (`/login`, `/register`): email/password + Google, forgot password, role tabs (UX only), Sri Lankan NIC/email/password validation, officer notice. Google sign-in creates the grower profile automatically.
+- **Dashboard** (`/dashboard`): live plots, crop plans, pending check-ins, health reports, recent activity, quick actions, add/delete crop plans.
+- **Plot setup** (`/onboarding/plot`): 3-step form with area conversion (`perches/roods/acres/hectares/sqft`), space type, sunlight, soil, drainage, water source, budget in LKR, purpose, experience, weekly hours, GPS capture, district/DS/GN, optional first crop plan. Edit and delete existing spaces.
+- **Plant health** (`/plant-health`): camera/photo upload, symptom checklist, notes, officer escalation, history. **No AI call** is made.
+- **Milestone check-in** (`/milestone/:planId`): growth stage, live camera photo, GPS accuracy, distance to plot, notes, history and officer decision.
+- **Officer portal** (`/officer`): role-gated queue, pending/approved/flagged filters, photo, GPS distance, map link, approve/flag with notes.
+- **Settings** (`/settings`): profile, district/DS/GN/AGA, preferences, area unit, notifications, JSON data export, sign out, demo reset.
+- **Animated background** on every page: automatic day/night/rain scene (sun/moon/stars/birds/rain, hills and paddy fields). No manual weather selector; English-only UI.
+
+Weather is automatic: night from the local clock, rain from Open-Meteo, location from a keyless CORS-friendly IP lookup (`get.geojs.io`) with a 15-minute cache and Colombo fallback.
+
+## Backend (scaffold, AI not wired)
+
+`backend/` is a FastAPI scaffold with service wrappers for Gemini, Firebase Admin, Cloudinary and weather, plus a `/health` endpoint. It does not expose the AI or verification endpoints yet, and the frontend never calls it in this version.
+
+When the contract is ready, the intended endpoints are:
+`/ai/recommend-crops`, `/ai/cultivation-plan`, `/ai/chat`, `/ai/plant-health`, `/ai/onboarding`, `/verification/milestone`, `/officer/decision`, `/weather`, `/plots`, compost.
+
+Still to confirm: base URL, request/response schemas, error shape, streaming, `lang`, which side writes Firestore, Gemini model, CORS and App Check. AI responses must keep uncertainty/disclaimers and must not invent chemical dosages.
+
+## Important limitations
+
+- **GPS distance** is computed in the browser for display. Anti-fraud distance checks must be recomputed server-side before production.
+- **Milestone create** is allowed from the client so the flow works without a backend; production can move it to an Admin SDK endpoint. Rules already block self-approval and AI fields.
+- **Officer district scoping** is not implemented yet; any officer can see all check-ins. Tighten in rules/backend before launch.
+- Frontend bundle is currently a single chunk (>500 kB) because of Firebase; code-splitting is a later optimisation.
+
+## Roadmap
+
+- **Done:** auth, dashboard, plot setup, plant health records, milestone check-ins, officer review, settings, animated weather backdrop, Firestore/Storage rules, backend scaffold.
+- **Next:** AI crop recommendations and chat (friend's backend), backend-side GPS/photo verification, officer district scoping, `crops_master`/`agro_zones` seeding, advisories, compost batches, offline PWA, Sinhala/Tamil.

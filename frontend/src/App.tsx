@@ -1,7 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Placeholder from './pages/Placeholder';
+import Dashboard from './pages/Dashboard';
+import PlotSetup from './pages/PlotSetup';
+import PlantHealth from './pages/PlantHealth';
+import Milestone from './pages/Milestone';
+import Officer from './pages/Officer';
+import Settings from './pages/Settings';
 import { RequireAuth, RequireRole } from './auth/RequireAuth';
 import { devPreviewEnabled } from './lib/devPreview';
 
@@ -16,7 +21,7 @@ export default function App() {
         path="/dashboard"
         element={
           <RequireAuth>
-            <Placeholder title="Grower Dashboard" note="Port of grower_dashboard_agrova_style.html — next milestone (live Firestore reads + weather + AI chat)." />
+            <Dashboard />
           </RequireAuth>
         }
       />
@@ -24,7 +29,7 @@ export default function App() {
         path="/onboarding/plot"
         element={
           <RequireAuth>
-            <Placeholder title="AI Plot Setup" note="Port of seed_sri_lanka_ai_plot_setup.html — next milestone (growing_spaces + recommend-crops + blueprint)." />
+            <PlotSetup />
           </RequireAuth>
         }
       />
@@ -32,15 +37,7 @@ export default function App() {
         path="/plant-health"
         element={
           <RequireAuth>
-            <Placeholder title="Plant Health" note="Port of seed_sri_lanka_3d_plant_health_ai.html — next milestone (photo AI + health_investigations)." />
-          </RequireAuth>
-        }
-      />
-      <Route
-        path="/settings"
-        element={
-          <RequireAuth>
-            <Placeholder title="Settings & Account" note="Port of seed_sri_lanka_settings_account.html — next milestone." />
+            <PlantHealth />
           </RequireAuth>
         }
       />
@@ -48,7 +45,15 @@ export default function App() {
         path="/milestone/:planId"
         element={
           <RequireAuth>
-            <Placeholder title="Milestone Check-In" note="New screen — live camera + GPS + milestone_verifications + backend AI check." />
+            <Milestone />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <RequireAuth>
+            <Settings />
           </RequireAuth>
         }
       />
@@ -57,7 +62,7 @@ export default function App() {
         element={
           <RequireAuth>
             <RequireRole role="officer">
-              <Placeholder title="Officer Portal" note="New screen — regional queue + map + approve/flag + export; officer role required." />
+              <Officer />
             </RequireRole>
           </RequireAuth>
         }
