@@ -8,9 +8,11 @@ _firebase_app: Optional[firebase_admin.App] = None
 
 
 def is_firebase_configured() -> bool:
-    """Return True if Firebase project ID and service account file exist."""
+    """Return True if Firebase project ID and a valid service account file are configured."""
     settings = get_settings()
-    return bool(settings.firebase_project_id) and settings.resolved_credentials_path.is_file()
+    if not settings.firebase_project_id.strip() or not settings.google_application_credentials.strip():
+        return False
+    return settings.resolved_credentials_path.is_file()
 
 
 def get_firebase_app() -> firebase_admin.App:

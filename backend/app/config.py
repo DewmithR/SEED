@@ -18,9 +18,9 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
 
-    # Firebase Admin SDK
+    # Firebase Admin SDK (Optional — frontend uses Firebase Web SDK directly)
     firebase_project_id: str = ""
-    google_application_credentials: str = "./service-account.json"
+    google_application_credentials: str = ""
 
     # Cloudinary
     cloudinary_cloud_name: str = ""
