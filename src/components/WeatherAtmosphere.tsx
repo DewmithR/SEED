@@ -79,9 +79,55 @@ async function fetchJson(url: string, timeoutMs: number): Promise<Record<string,
   }
 }
 
-// Automatically picks the ambient weather: night by local clock/sun position, rain if
-// it is raining at the visitor's location, otherwise sun. Location comes from a keyless
-// IP lookup; weather from Open-Meteo (no API key). Falls back to local time.
+// One shared request so mounting the header and the scene at the same time (plus React
+// StrictMode in dev) never fires duplicate network calls.
+let inflight: Promise<AutoWeather> | null = null;
+
+function toNumber(value: unknown): number | null {
+  const parsed = typeof value === 'number' ? value : Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+async function resolveWeather(): Promise<AutoWeather> {
+  let coords = FALLBACK_COORDS;
+  let place: string | undefined;
+
+  // Keyless, CORS-friendly IP location. Falls back to Colombo on any failure.
+  try {
+    const geo = await fetchJson('https://get.geojs.io/v1/ip/geo.json', 5000);
+    const lat = toNumber(geo.latitude);
+    const lon = toNumber(geo.longitude);
+    if (lat !== null && lon !== null) {
+      coords = { latitude: lat, longitude: lon };
+      place = typeof geo.city === 'string' && geo.city ? geo.city : undefined;
+    }
+  } catch {
+    /* use Sri Lanka fallback */
+  }
+
+  const localMode: WeatherMode = isNightLocally() ? 'night' : 'sun';
+  try {
+    const url =
+      `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}` +
+      `&longitude=${coords.longitude}&current=weather_code,is_day&timezone=auto`;
+    const data = await fetchJson(url, 6000);
+    const current = (data.current ?? {}) as { weather_code?: number; is_day?: number };
+    const code = typeof current.weather_code === 'number' ? current.weather_code : 0;
+    const isDay = current.is_day !== 0;
+    const mode = modeFromWeatherCode(code, isDay);
+    const next: AutoWeather = { mode, label: labelFor(mode), place };
+    writeCache(next);
+    return next;
+  } catch {
+    const next: AutoWeather = { mode: localMode, label: labelFor(localMode), place };
+    writeCache(next);
+    return next;
+  }
+}
+
+// Automatically picks the ambient weather: night by local clock, rain if it is raining at
+// the visitor's location, otherwise sun. Location comes from a keyless IP lookup; weather
+// from Open-Meteo (no API key). Falls back to local time.
 export function useAutoWeather(): AutoWeather {
   const [state, setState] = useState<AutoWeather>(() => {
     const forced = devWeatherOverride();
@@ -102,38 +148,14 @@ export function useAutoWeather(): AutoWeather {
     if (readCache()) return; // fresh enough; avoid extra network calls
     let cancelled = false;
 
-    (async () => {
-      let coords = FALLBACK_COORDS;
-      let place: string | undefined;
-
-      try {
-        const geo = await fetchJson('https://ipapi.co/json/', 5000);
-        const lat = geo.latitude;
-        const lon = geo.longitude;
-        if (typeof lat === 'number' && typeof lon === 'number') {
-          coords = { latitude: lat, longitude: lon };
-          place = typeof geo.city === 'string' ? geo.city : undefined;
-        }
-      } catch {
-        /* use Sri Lanka fallback */
-      }
-
-      try {
-        const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${coords.latitude}` +
-          `&longitude=${coords.longitude}&current=weather_code,is_day&timezone=auto`;
-        const data = await fetchJson(url, 6000);
-        const current = (data.current ?? {}) as { weather_code?: number; is_day?: number };
-        const code = typeof current.weather_code === 'number' ? current.weather_code : 0;
-        const isDay = current.is_day !== 0;
-        const mode = modeFromWeatherCode(code, isDay);
-        const next: AutoWeather = { mode, label: labelFor(mode), place };
+    inflight = inflight ?? resolveWeather();
+    inflight
+      .then((next) => {
         if (!cancelled) setState(next);
-        writeCache(next);
-      } catch {
+      })
+      .catch(() => {
         /* keep the local-time fallback already applied */
-      }
-    })();
+      });
 
     return () => {
       cancelled = true;

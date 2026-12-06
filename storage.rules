@@ -1,0 +1,32 @@
+// SEED Sri Lanka — Firebase Storage Security Rules (draft).
+// Photos are written by the signed-in owner and read by signed-in users
+// (officers need to open milestone photos). Keep files under 8 MB, images only.
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function owner(userId) { return signedIn() && request.auth.uid == userId; }
+    function validImage() {
+      return request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    match /health/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if owner(userId) && validImage();
+      allow delete: if owner(userId);
+    }
+
+    match /milestones/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if owner(userId) && validImage();
+      allow delete: if false; // evidence is retained for verification
+    }
+
+    match /avatars/{userId}/{fileName} {
+      allow read: if signedIn();
+      allow create, update: if owner(userId) && validImage();
+      allow delete: if owner(userId);
+    }
+  }
+}
