@@ -6,12 +6,12 @@ Monorepo layout:
 
 ```
 frontend/   React + TypeScript + Vite + Tailwind web app (Firebase Auth/Firestore/Storage)
-backend/    FastAPI scaffold for AI + verification (Gemini/Firebase Admin/Cloudinary/weather)
+backend/    FastAPI backend (AI chat live; other AI/verification routes pending)
 reference/  Original six HTML pages, preserved untouched
 firestore.rules, storage.rules   Security rules for the Firebase project
 ```
 
-The web app is functional on its own. The AI chat/diagnosis APIs are intentionally **not wired** yet; they stay in the backend, and no Gemini or service-account key ever belongs in the frontend.
+The web app is functional on its own. The **AI assistant chat** is wired to the FastAPI backend, which calls Gemini with the key kept server-side. Other AI endpoints (crop recommendations, diagnosis, verification) are still future work.
 
 ## Run the frontend
 
@@ -91,19 +91,36 @@ No composite indexes are required for the current queries.
 - **Plant health** (`/plant-health`): camera/photo upload, symptom checklist, notes, officer escalation, history. **No AI call** is made.
 - **Milestone check-in** (`/milestone/:planId`): growth stage, live camera photo, GPS accuracy, distance to plot, notes, history and officer decision.
 - **Officer portal** (`/officer`): role-gated queue, pending/approved/flagged filters, photo, GPS distance, map link, approve/flag with notes.
+- **AI assistant** (`/assistant`): chat about crops, soil, water, pests and weather preparation. Calls the backend, keeps uncertainty, gives no chemical dosages and pushes urgent cases to the officer. In local preview without the backend it shows clearly labelled offline guidance instead of pretending to be live AI.
 - **Settings** (`/settings`): profile, district/DS/GN/AGA, preferences, area unit, notifications, JSON data export, sign out, demo reset.
 - **Animated background** on every page: automatic day/night/rain scene (sun/moon/stars/birds/rain, hills and paddy fields). No manual weather selector; English-only UI.
 
 Weather is automatic: night from the local clock, rain from Open-Meteo, location from a keyless CORS-friendly IP lookup (`get.geojs.io`) with a 15-minute cache and Colombo fallback.
 
-## Backend (scaffold, AI not wired)
+## AI assistant / backend
 
-`backend/` is a FastAPI scaffold with service wrappers for Gemini, Firebase Admin, Cloudinary and weather, plus a `/health` endpoint. It does not expose the AI or verification endpoints yet, and the frontend never calls it in this version.
+`backend/` is a FastAPI app. The chat endpoint is live:
 
-When the contract is ready, the intended endpoints are:
-`/ai/recommend-crops`, `/ai/cultivation-plan`, `/ai/chat`, `/ai/plant-health`, `/ai/onboarding`, `/verification/milestone`, `/officer/decision`, `/weather`, `/plots`, compost.
+```
+POST /ai/chat
+{ "message": "...", "history": [{ "role": "user", "content": "..." }], "lang": "en", "context": { "district": "Kalutara" } }
+→ { "reply": "...", "model": "gemini-2.5-flash", "disclaimer": "..." }
+```
 
-Still to confirm: base URL, request/response schemas, error shape, streaming, `lang`, which side writes Firestore, Gemini model, CORS and App Check. AI responses must keep uncertainty/disclaimers and must not invent chemical dosages.
+Setup:
+
+```bash
+cd backend
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # set GEMINI_API_KEY
+uvicorn app.main:app --reload # http://localhost:8000
+```
+
+Then set `VITE_API_BASE_URL=http://localhost:8000` in `frontend/.env`. The browser never sees the Gemini key. The backend prompt forbids specific chemical dosages/brand mixtures and requires uncertainty and officer escalation. Without a key the endpoint returns `503`, and the frontend falls back to labelled preview guidance in dev.
+
+`/health` reports which services are configured. Still to build: crop recommendations, cultivation plans, plant-health diagnosis, milestone verification, `/weather`, officer decisions, compost. The intended paths remain:
+`/ai/recommend-crops`, `/ai/cultivation-plan`, `/ai/plant-health`, `/ai/onboarding`, `/verification/milestone`, `/officer/decision`, `/weather`, `/plots`, compost.
 
 ## Important limitations
 
@@ -114,5 +131,5 @@ Still to confirm: base URL, request/response schemas, error shape, streaming, `l
 
 ## Roadmap
 
-- **Done:** auth, dashboard, plot setup, plant health records, milestone check-ins, officer review, settings, animated weather backdrop, Firestore/Storage rules, backend scaffold.
-- **Next:** AI crop recommendations and chat (friend's backend), backend-side GPS/photo verification, officer district scoping, `crops_master`/`agro_zones` seeding, advisories, compost batches, offline PWA, Sinhala/Tamil.
+- **Done:** auth, dashboard, plot setup, plant health records, milestone check-ins, officer review, settings, animated weather backdrop, Firestore/Storage rules, AI assistant chat, backend scaffold.
+- **Next:** AI crop recommendations, plant-health diagnosis, backend-side GPS/photo verification, officer district scoping, `crops_master`/`agro_zones` seeding, advisories, compost batches, offline PWA, Sinhala/Tamil.

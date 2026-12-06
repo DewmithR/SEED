@@ -16,6 +16,7 @@ interface NavItem {
 
 const BASE_LINKS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard', icon: 'space_dashboard' },
+  { to: '/assistant', label: 'AI assistant', icon: 'forum' },
   { to: '/onboarding/plot', label: 'My plots', icon: 'landscape' },
   { to: '/plant-health', label: 'Plant health', icon: 'health_and_safety' },
   { to: '/settings', label: 'Settings', icon: 'settings' },
@@ -73,7 +74,7 @@ export function AppShell({ title, subtitle, eyebrow, actions, children, wide }: 
               </span>
             </Link>
 
-            <nav aria-label="Main" className="hidden md:flex items-center gap-1">
+            <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
               {links.map((link) => (
                 <NavLink
                   key={link.to}
@@ -116,7 +117,7 @@ export function AppShell({ title, subtitle, eyebrow, actions, children, wide }: 
             </div>
           </div>
 
-          <nav aria-label="Main mobile" className="md:hidden flex items-center gap-1 overflow-x-auto pb-2.5">
+          <nav aria-label="Main mobile" className="lg:hidden flex items-center gap-1 overflow-x-auto pb-2.5">
             {links.map((link) => (
               <NavLink
                 key={link.to}

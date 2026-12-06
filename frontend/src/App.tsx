@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Assistant from './pages/Assistant';
 import PlotSetup from './pages/PlotSetup';
 import PlantHealth from './pages/PlantHealth';
 import Milestone from './pages/Milestone';
@@ -38,6 +39,14 @@ export default function App() {
         element={
           <RequireAuth>
             <PlantHealth />
+          </RequireAuth>
+        }
+      />
+      <Route
+        path="/assistant"
+        element={
+          <RequireAuth>
+            <Assistant />
           </RequireAuth>
         }
       />

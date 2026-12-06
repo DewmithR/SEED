@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     # Server & CORS
     port: int = 8000
     host: str = "0.0.0.0"
-    frontend_origin: str = "http://localhost:5173"
+    frontend_origin: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     @property
     def resolved_credentials_path(self) -> Path:

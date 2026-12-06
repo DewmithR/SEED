@@ -416,7 +416,7 @@ export default function Dashboard() {
             <div className="grid grid-cols-2 gap-2">
               <QuickAction to="/onboarding/plot" icon="add_location_alt" label="Add plot" />
               <QuickAction to="/plant-health" icon="photo_camera" label="Health check" />
-              <QuickAction to="/onboarding/plot" icon="water_drop" label="Water & soil" />
+              <QuickAction to="/assistant" icon="smart_toy" label="Ask SEED" />
               <QuickAction to="/settings" icon="tune" label="Settings" />
             </div>
           </section>
