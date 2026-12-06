@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="SEED Sri Lanka">
+  <rect width="64" height="64" rx="16" fill="#1b4d20"/>
+  <path d="M32 46V28" stroke="#bbf7d0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M32 30C32 22 25 17 17 18c0 8 6 13 15 12Z" fill="#86efac"/>
+  <path d="M32 34c0-7 6-12 14-11 0 8-6 12-14 11Z" fill="#4ade80"/>
+  <path d="M20 46h24" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -71,18 +71,38 @@ service cloud.firestore {
       allow create, delete: if false; // backend generates schedule + revisions
     }
 
-    // ---------- milestone_verifications (subsidy anti-fraud; backend-validated) ----------
+    // ---------- milestone_verifications (subsidy anti-fraud) ----------
+    // Growers may submit a check-in, but cannot self-approve, write AI fields or edit
+    // the evidence after submission. Officers may only write the decision fields.
     match /milestone_verifications/{id} {
       allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
-      allow create: if false; // frontend uploads photo to Storage; BACKEND writes the record
-      allow update: if false; // ai_* + officer_decision via backend /officer/decision only
+      allow create: if signedIn()
+        && onlyOwn('user_id')
+        && request.resource.data.officer_decision == 'pending'
+        && !request.resource.data.keys().hasAny(['ai_confidence', 'ai_notes', 'reviewed_by', 'reviewed_at']);
+      allow update: if isOfficer()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'officer_decision', 'officer_notes', 'reviewed_by', 'reviewed_at'
+        ])
+        && request.resource.data.reviewed_by == uid()
+        && request.resource.data.officer_decision in ['approved', 'flagged'];
       allow delete: if false;
     }
 
     // ---------- health_investigations ----------
+    // Growers own their reports; AI result fields are reserved for the backend.
     match /health_investigations/{id} {
       allow read: if signedIn() && (resource.data.user_id == uid() || isOfficer());
-      allow create, update, delete: if false; // backend writes after AI check
+      allow create: if signedIn()
+        && onlyOwn('user_id')
+        && !request.resource.data.keys().hasAny(['ai_confidence', 'ai_notes']);
+      allow update: if signedIn()
+        && resource.data.user_id == uid()
+        && request.resource.data.user_id == resource.data.user_id
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'user_id', 'created_at', 'ai_confidence', 'ai_notes'
+        ]);
+      allow delete: if signedIn() && resource.data.user_id == uid();
     }
 
     // ---------- compost_batches ----------

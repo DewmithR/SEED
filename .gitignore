@@ -15,3 +15,5 @@ service-account.json
 
 # OS
 .DS_Store
+
+.vite/

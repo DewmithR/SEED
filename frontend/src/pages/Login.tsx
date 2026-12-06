@@ -9,6 +9,7 @@ import {
 import { auth, firebaseConfigured } from '../firebase';
 import { BrandMark } from '../components/BrandMark';
 import { WeatherAmbientLayer, useAutoWeather } from '../components/WeatherAtmosphere';
+import { devPreviewEnabled } from '../lib/devPreview';
 import type { Role } from '../types';
 
 const FARM_IMG = '/images/sri-lanka-paddy.jpg';
@@ -103,7 +104,11 @@ export default function Login() {
           <BrandMark />
           <span className="font-headline text-headline-md text-ink">SEED Sri Lanka</span>
         </Link>
-
+        {devPreviewEnabled && (
+          <Link to="/dashboard" className="text-label-md font-semibold text-leaf hover:underline">
+            Open preview dashboard →
+          </Link>
+        )}
       </header>
 
       {/* Main Split Auth Layout */}
