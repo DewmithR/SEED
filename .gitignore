@@ -1,6 +1,17 @@
-node_modules
-dist
+# Dependencies & builds
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Environment & secrets
 .env
 .env.local
-*.local
+.env.*.local
+*.env
+service-account.json
+*-firebase-adminsdk-*.json
+
+# OS
 .DS_Store
